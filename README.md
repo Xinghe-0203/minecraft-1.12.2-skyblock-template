@@ -413,22 +413,30 @@ tax: 0.00            # 税率（0 = 免税）
 
 ### 第九步：备份与维护
 
-#### 9.1 手动备份
+#### 9.1 整服备份
+
+更新、迁移或重装前，先在面板执行正常停服，确认服务器已退出。优先使用面板的整服备份，并检查压缩包确实包含：
+
+- 所有已启用的世界，尤其是 `ASkyBlock/` 和 `ASkyBlock_nether/`，不要只备份主世界 `world/`。
+- `plugins/` 下的插件、配置和数据，以及游戏根目录的配置文件，例如 `server.properties`、`bukkit.yml`、`spigot.yml`、`paper.yml`。
+- 如果插件使用外部数据库，单独导出数据库，并把导出文件与同一批次的备份一起保管。
+
+如果使用命令行，可在停服后备份整个服目录。把下面两个路径换成实际的绝对路径，备份目录必须在服目录之外，并预先创建：
 
 ```bash
-# 停止服务器后
-tar -czf backup_$(date +%Y%m%d).tar.gz world world_nether world_the_end ASkyBlock plugins
+server=/srv/minecraft/skyblock
+backup=/mnt/backups/minecraft
+archive="$backup/skyblock-$(date +%Y%m%d-%H%M%S).tar.gz"
+(umask 077; tar -czf "$archive" -C "$server" .) && tar -tzf "$archive"
 ```
 
-#### 9.2 自动备份
+检查清单中是否有上面列出的内容。保留多个版本，并把至少一份备份放到另一台设备或独立存储。备份可能含账号、权限和插件凭据，不要公开上传。
 
-Essentials 配置中已启用：
-```yaml
-backup:
-  enabled: true
-  interval: 1440    # 每 24 小时
-  command: 'tar -czf backup.tar.gz world'
-```
+#### 9.2 自动快照与恢复演练
+
+随模板提供的 Essentials 任务每 24 小时执行 `tar -czf backup.tar.gz world`。它只归档主世界，并会覆盖同名归档，**不能替代整服备份**。
+
+恢复演练请先解包到独立测试目录，不要覆盖现服。使用相同的服务端和插件版本、不同的监听端口，并断开正式数据库或改用独立副本。进服确认原空岛、空岛下界，以及至少一条经济或权限记录都能读取，再考虑迁移。
 
 #### 9.3 性能优化建议
 
